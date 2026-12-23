@@ -860,9 +860,15 @@ def search_messages(
             page = 1
             page_count = 1
         else:
-            total = messages_data.get("total", 0)
-            page = messages_data.get("page", 1)
-            page_count = messages_data.get("page_count", 1)
+            # Prefer Slack's pagination object, then legacy paging and flat responses.
+            pagination = (
+                messages_data.get("pagination") or messages_data.get("paging") or messages_data
+            )
+            total = messages_data.get(
+                "total", pagination.get("total_count", pagination.get("total", 0))
+            )
+            page = pagination.get("page", 1)
+            page_count = pagination.get("page_count", pagination.get("pages", 1))
 
         return {
             "ok": True,
