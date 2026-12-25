@@ -32,7 +32,12 @@ logger = logging.getLogger(__name__)
 
 def _compact_attachment(a: dict) -> dict:
     """Strip a Slack attachment to LLM-essential fields."""
-    return {k: a[k] for k in ("text", "fallback", "author_name", "title") if a.get(k)}
+    result = {k: a[k] for k in ("text", "fallback", "author_name", "title") if a.get(k)}
+    if not a.get("blocks") or any(result.get(k, "").strip() for k in ("text", "fallback")):
+        return result
+    if text := _extract_block_text(a["blocks"]).strip():
+        result["text"] = text
+    return result
 
 
 def _extract_block_text(blocks: list) -> str:
