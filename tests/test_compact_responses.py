@@ -36,6 +36,20 @@ class TestCompactAttachment:
     def test_returns_empty_for_no_essentials(self):
         assert _compact_attachment({"color": "#fff", "ts": "123"}) == {}
 
+    def test_uses_block_text_when_attachment_has_no_summary(self):
+        block = {"type": "section", "text": {"type": "mrkdwn", "text": "Build failed"}}
+        msg = {"text": "CI update", "attachments": [{"blocks": [block], "color": "danger"}]}
+        for compact in (_compact_message, _compact_search_match):
+            assert compact(msg)["attachments"] == [{"text": "Build failed"}]
+
+    def test_prefers_existing_attachment_summary_over_blocks(self):
+        blocks = [{"type": "section", "text": {"type": "plain_text", "text": "Details"}}]
+        for key in ("text", "fallback"):
+            assert _compact_attachment({key: "Summary", "blocks": blocks}) == {key: "Summary"}
+
+    def test_ignores_attachment_without_readable_block_content(self):
+        assert _compact_attachment({"blocks": [{"type": "divider"}]}) == {}
+
 
 class TestExtractBlockText:
     def test_returns_empty_for_empty_blocks(self):
